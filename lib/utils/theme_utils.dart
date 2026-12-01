@@ -207,7 +207,7 @@ abstract final class ThemeUtils {
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.android: _CouixPageTransitionsBuilder(),
         },
       ),
     );
@@ -256,6 +256,48 @@ abstract final class ThemeUtils {
         surfaceContainer: oledCard,
         surfaceContainerHigh: const Color(0xFF1C1C22),
         surfaceContainerHighest: const Color(0xFF26262E),
+      ),
+    );
+  }
+}
+
+class _CouixPageTransitionsBuilder extends PageTransitionsBuilder {
+  const _CouixPageTransitionsBuilder();
+
+  static final _primarySlide = Tween<Offset>(
+    begin: const Offset(0.24, 0),
+    end: Offset.zero,
+  ).chain(CurveTween(curve: Curves.easeOutCubic));
+
+  static final _primaryFade = Tween<double>(
+    begin: 0.0,
+    end: 1.0,
+  ).chain(CurveTween(curve: Curves.easeOutCubic));
+
+  static final _secondarySlide = Tween<Offset>(
+    begin: Offset.zero,
+    end: const Offset(-0.08, 0),
+  ).chain(CurveTween(curve: Curves.easeOutCubic));
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final textDirection = Directionality.of(context);
+    return SlideTransition(
+      position: secondaryAnimation.drive(_secondarySlide),
+      textDirection: textDirection,
+      child: SlideTransition(
+        position: animation.drive(_primarySlide),
+        textDirection: textDirection,
+        child: FadeTransition(
+          opacity: animation.drive(_primaryFade),
+          child: child,
+        ),
       ),
     );
   }
