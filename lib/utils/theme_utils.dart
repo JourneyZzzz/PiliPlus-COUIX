@@ -78,45 +78,78 @@ abstract final class ThemeUtils {
         surfaceTintColor: isDark ? colorScheme.surfaceContainerHighest : null,
       ),
       snackBarTheme: SnackBarThemeData(
-        elevation: 20,
+        behavior: SnackBarBehavior.floating,
+        elevation: 4,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(20)),
+        ),
         actionTextColor: colorScheme.primary,
-        closeIconColor: colorScheme.secondary,
-        backgroundColor: colorScheme.secondaryContainer,
+        closeIconColor: colorScheme.onSurfaceVariant,
+        backgroundColor: colorScheme.surfaceContainer,
         contentTextStyle: TextStyle(
           fontFamily: fontFamily,
           fontWeight: fontWeight,
-          color: colorScheme.onSecondaryContainer,
+          color: colorScheme.onSurface,
         ),
       ),
       popupMenuTheme: PopupMenuThemeData(
-        surfaceTintColor: isDark ? colorScheme.surfaceContainerHighest : null,
+        color: colorScheme.surfaceContainer,
+        elevation: 6,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.all(Radius.circular(18)),
+          side: BorderSide(
+            color: colorScheme.outlineVariant.withValues(alpha: isDark ? 0.6 : 0.7),
+            width: 0.6,
+          ),
+        ),
       ),
       cardTheme: CardThemeData(
-        elevation: 1,
+        elevation: 0,
         margin: EdgeInsets.zero,
+        color: colorScheme.surfaceContainer,
         shadowColor: Colors.transparent,
-        surfaceTintColor: isDark ? colorScheme.onSurfaceVariant : null,
+        surfaceTintColor: Colors.transparent,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.all(Radius.circular(16)),
+          side: BorderSide(
+            color: colorScheme.outlineVariant.withValues(alpha: isDark ? 0.35 : 0.45),
+            width: 0.5,
+          ),
+        ),
       ),
-      progressIndicatorTheme: isDark
-          ? ProgressIndicatorThemeData(
-              // ignore: deprecated_member_use
-              year2023: false,
-              refreshBackgroundColor: colorScheme.onInverseSurface,
-            )
-          // ignore: deprecated_member_use
-          : const ProgressIndicatorThemeData(year2023: false),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        // ignore: deprecated_member_use
+        year2023: false,
+        refreshBackgroundColor: colorScheme.surfaceContainer,
+      ),
       dialogTheme: DialogThemeData(
+        elevation: 0,
         titleTextStyle: TextStyle(
           fontSize: 18,
-          fontWeight: fontWeight,
+          fontWeight: FontWeight.w600,
           fontFamily: fontFamily,
           color: colorScheme.onSurface,
         ),
-        backgroundColor: colorScheme.surface,
+        backgroundColor: colorScheme.surfaceContainer,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.all(Radius.circular(26)),
+          side: BorderSide(
+            color: colorScheme.outlineVariant.withValues(alpha: isDark ? 0.5 : 0.6),
+            width: 0.6,
+          ),
+        ),
         constraints: const BoxConstraints(minWidth: 280, maxWidth: 420),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: colorScheme.surface,
+        elevation: 0,
+        backgroundColor: colorScheme.surfaceContainer,
+        surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
+        dragHandleColor: colorScheme.outlineVariant,
+        dragHandleSize: const Size(36, 4),
         shape: const RoundedRectangleBorder(
           borderRadius: Style.bottomSheetRadius,
         ),
@@ -124,52 +157,70 @@ abstract final class ThemeUtils {
       // ignore: deprecated_member_use
       sliderTheme: const SliderThemeData(year2023: false),
       tooltipTheme: TooltipThemeData(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         textStyle: TextStyle(
-          fontSize: 14,
+          fontSize: 13,
           color: Colors.white,
           fontFamily: fontFamily,
           fontWeight: fontWeight,
         ),
-        decoration: const BoxDecoration(
-          color: Color(0xE6616161), // Colors.grey[700]!.withValues(alpha: 0.9)
-          borderRadius: BorderRadius.all(Radius.circular(4)),
+        decoration: BoxDecoration(
+          color: const Color(0xE622242A),
+          borderRadius: const BorderRadius.all(Radius.circular(12)),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.12),
+            width: 0.6,
+          ),
         ),
       ),
       cupertinoOverrideTheme: CupertinoThemeData(
         selectionHandleColor: colorScheme.primary,
       ),
-      switchTheme: const SwitchThemeData(
-        padding: .zero,
-        materialTapTargetSize: .shrinkWrap,
-        thumbIcon: WidgetStateProperty<Icon?>.fromMap(
-          <WidgetStatesConstraint, Icon?>{
-            WidgetState.selected: Icon(Icons.done),
-            WidgetState.any: null,
-          },
-        ),
+      switchTheme: SwitchThemeData(
+        padding: EdgeInsets.zero,
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return colorScheme.primary;
+          }
+          return colorScheme.surfaceContainerHighest;
+        }),
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return colorScheme.onPrimary;
+          }
+          return isDark ? const Color(0xFFD8DAE0) : Colors.white;
+        }),
       ),
       expansionTileTheme: const ExpansionTileThemeData(
         shape: Border(),
         collapsedShape: Border(),
       ),
       listTileTheme: const ListTileThemeData(controlAffinity: .leading),
-      filledButtonTheme: const FilledButtonThemeData(
-        style: ButtonStyle(
-          shadowColor: WidgetStatePropertyAll(Colors.transparent),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          elevation: 0,
+          shadowColor: Colors.transparent,
+          shape: const StadiumBorder(),
         ),
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: ZoomPageTransitionsBuilder(),
+          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
         },
       ),
     );
+    if (isDark && Pref.isPureBlackTheme) {
+      return darkenTheme(theme);
+    }
     return theme;
   }
 
   static ThemeData darkenTheme(ThemeData theme) {
     final colorScheme = theme.colorScheme;
-    final color = colorScheme.surfaceContainerHighest.darken(0.7);
+    const oledCard = Color(0xFF121215);
+    const oledBorder = Color(0xFF23242A);
     return theme.copyWith(
       canvasColor: Colors.black,
       scaffoldBackgroundColor: Colors.black,
@@ -177,43 +228,34 @@ abstract final class ThemeUtils {
         backgroundColor: Colors.black,
       ),
       cardTheme: theme.cardTheme.copyWith(
-        color: colorScheme.surfaceContainer.darken(0.75),
+        color: oledCard,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(16)),
+          side: BorderSide(color: oledBorder, width: 0.5),
+        ),
       ),
-      dialogTheme: theme.dialogTheme.copyWith(backgroundColor: color),
+      dialogTheme: theme.dialogTheme.copyWith(backgroundColor: oledCard),
       bottomSheetTheme: theme.bottomSheetTheme.copyWith(
-        backgroundColor: color,
+        backgroundColor: oledCard,
       ),
       bottomNavigationBarTheme: theme.bottomNavigationBarTheme.copyWith(
-        backgroundColor: color,
+        backgroundColor: Colors.black,
       ),
       navigationBarTheme: theme.navigationBarTheme.copyWith(
-        backgroundColor: color,
+        backgroundColor: Colors.black,
       ),
       navigationRailTheme: theme.navigationRailTheme.copyWith(
         backgroundColor: Colors.black,
       ),
-      popupMenuTheme: theme.popupMenuTheme.copyWith(color: color),
+      popupMenuTheme: theme.popupMenuTheme.copyWith(color: oledCard),
       colorScheme: colorScheme.copyWith(
-        primary: colorScheme.primary.darken(0.1),
-        onPrimary: colorScheme.onPrimary.darken(0.1),
-        primaryContainer: colorScheme.primaryContainer.darken(0.1),
-        onPrimaryContainer: colorScheme.onPrimaryContainer.darken(0.1),
-        inversePrimary: colorScheme.inversePrimary.darken(0.1),
-        secondary: colorScheme.secondary.darken(0.05),
-        onSecondary: colorScheme.onSecondary.darken(0.05),
-        secondaryContainer: colorScheme.secondaryContainer.darken(0.05),
-        onSecondaryContainer: colorScheme.onSecondaryContainer.darken(0.05),
-        error: colorScheme.error.darken(0.05),
         surface: Colors.black,
-        onSurface: colorScheme.onSurface.darken(0.15),
-        surfaceTint: colorScheme.surfaceTint.darken(),
-        inverseSurface: colorScheme.inverseSurface.darken(),
-        onInverseSurface: colorScheme.onInverseSurface.darken(),
-        surfaceContainer: colorScheme.surfaceContainer.darken(),
-        surfaceContainerHigh: colorScheme.surfaceContainerHigh.darken(),
-        surfaceContainerHighest: colorScheme.surfaceContainerHighest.darken(
-          0.4,
-        ),
+        outlineVariant: oledBorder,
+        surfaceContainerLowest: Colors.black,
+        surfaceContainerLow: const Color(0xFF0A0A0D),
+        surfaceContainer: oledCard,
+        surfaceContainerHigh: const Color(0xFF1C1C22),
+        surfaceContainerHighest: const Color(0xFF26262E),
       ),
     );
   }

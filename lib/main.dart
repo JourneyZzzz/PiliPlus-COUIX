@@ -8,6 +8,7 @@ import 'package:PiliPlus/common/widgets/route_aware_mixin.dart';
 import 'package:PiliPlus/common/widgets/scale_app.dart';
 import 'package:PiliPlus/common/widgets/scroll_behavior.dart';
 import 'package:PiliPlus/http/init.dart';
+import 'package:PiliPlus/models/common/theme/couix_accent.dart';
 import 'package:PiliPlus/plugin/pl_player/utils/fullscreen.dart';
 import 'package:PiliPlus/router/app_pages.dart';
 import 'package:PiliPlus/services/account_service.dart';
@@ -251,25 +252,33 @@ class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   static (ThemeData, ThemeData) getAllTheme() {
+    final accent = CouixAccent.fromIndex(Pref.customColor);
     ColorScheme scheme(Brightness brightness) {
       final dark = brightness == Brightness.dark;
-      final ink = dark ? const Color(0xFFF5F5F5) : const Color(0xFF191919);
-      final paper = dark ? const Color(0xFF121212) : Colors.white;
+      final ink = dark ? const Color(0xFFF5F5F7) : const Color(0xFF16181D);
+      final canvas = dark ? const Color(0xFF0C0C0E) : const Color(0xFFF6F7F9);
+      final card = dark ? const Color(0xFF1A1A1E) : Colors.white;
+      final primary = accent.primary(dark);
       return ColorScheme.fromSeed(
         seedColor: const Color(0xFF252525),
         dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
         brightness: brightness,
       ).copyWith(
-        primary: ink,
-        onPrimary: paper,
-        surface: paper,
+        primary: primary,
+        onPrimary: accent.onPrimary(dark),
+        primaryContainer: accent.primaryContainer(dark),
+        onPrimaryContainer: accent.onPrimaryContainer(dark),
+        inversePrimary: accent.primary(!dark),
+        surface: canvas,
         onSurface: ink,
-        onSurfaceVariant: dark ? const Color(0xFFB5B5B5) : const Color(0xFF626262),
+        onSurfaceVariant: dark ? const Color(0xFFA8AAB3) : const Color(0xFF636874),
+        outline: dark ? const Color(0xFF8E919B) : const Color(0xFF7B808C),
+        outlineVariant: dark ? const Color(0xFF2B2C32) : const Color(0xFFE5E7EC),
         surfaceContainerLowest: dark ? Colors.black : Colors.white,
-        surfaceContainerLow: dark ? const Color(0xFF1C1C1C) : const Color(0xFFF5F5F5),
-        surfaceContainer: dark ? const Color(0xFF242424) : Colors.white,
-        surfaceContainerHigh: dark ? const Color(0xFF303030) : const Color(0xFFECECEC),
-        surfaceContainerHighest: dark ? const Color(0xFF393939) : const Color(0xFFE4E4E4),
+        surfaceContainerLow: dark ? const Color(0xFF141418) : const Color(0xFFFAFAFC),
+        surfaceContainer: card,
+        surfaceContainerHigh: dark ? const Color(0xFF26262C) : const Color(0xFFECEEF2),
+        surfaceContainerHighest: dark ? const Color(0xFF33333A) : const Color(0xFFE2E5EB),
         surfaceTint: Colors.transparent,
       );
     }

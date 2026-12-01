@@ -19,6 +19,7 @@ import 'package:PiliPlus/models/common/member/tab_type.dart';
 import 'package:PiliPlus/models/common/mine_tab_type.dart';
 import 'package:PiliPlus/models/common/msg/msg_unread_type.dart';
 import 'package:PiliPlus/models/common/nav_bar_config.dart';
+import 'package:PiliPlus/models/common/theme/couix_accent.dart';
 import 'package:PiliPlus/models/common/theme/theme_type.dart';
 import 'package:PiliPlus/pages/main/controller.dart';
 import 'package:PiliPlus/pages/mine/controller.dart';
@@ -332,6 +333,32 @@ List<SettingsModel> get styleSettings => [
     value: () => Pref.themeType,
     items: ThemeType.values,
     onSelected: _setThemeType,
+  ),
+  SwitchModel(
+    leading: const Icon(Icons.invert_colors),
+    title: 'OLED 纯黑模式',
+    subtitle: '深色模式下使用纯黑背景',
+    setKey: SettingBoxKey.isPureBlackTheme,
+    defaultVal: false,
+    onChanged: (value) {
+      if (ThemeUtils.isDarkMode || Pref.darkVideoPage) {
+        Get.updateMyAppTheme();
+      }
+    },
+  ),
+  PopupModel(
+    leading: const Icon(Icons.palette_outlined),
+    title: '凝光点缀色',
+    value: () => CouixAccent.fromIndex(Pref.customColor),
+    items: CouixAccent.values,
+    onSelected: (value, setState) {
+      GStorage.setting
+          .put(SettingBoxKey.customColor, value.index)
+          .whenComplete(() {
+            Get.updateMyAppTheme();
+            setState();
+          });
+    },
   ),
   NormalModel(
     onTap: _showMineTabsDialog,

@@ -18,50 +18,59 @@ class AppBarAni extends StatelessWidget {
   final bool removeSafeArea;
 
   static final _topPos = Tween<Offset>(
-    begin: const Offset(0.0, -1.0),
+    begin: const Offset(0.0, -0.85),
     end: Offset.zero,
-  );
+  ).chain(CurveTween(curve: Curves.easeOutCubic));
 
   static const _topDecoration = LinearGradient(
     begin: Alignment.bottomCenter,
     end: Alignment.topCenter,
+    stops: [0.0, 0.52, 1.0],
     colors: <Color>[
       Colors.transparent,
-      Color(0xBF000000),
+      Color(0x4D000000),
+      Color(0xCC000000),
     ],
-    tileMode: TileMode.mirror,
   );
 
   static final _bottomPos = Tween<Offset>(
-    begin: const Offset(0, 1.2),
+    begin: const Offset(0, 0.85),
     end: Offset.zero,
-  );
+  ).chain(CurveTween(curve: Curves.easeOutCubic));
 
   static const _bottomDecoration = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
+    stops: [0.0, 0.48, 1.0],
     colors: <Color>[
       Colors.transparent,
-      Color(0xBF000000),
+      Color(0x4D000000),
+      Color(0xCC000000),
     ],
-    tileMode: TileMode.mirror,
   );
 
   @override
   Widget build(BuildContext context) {
-    return SlideTransition(
-      position: controller.drive(isTop ? _topPos : _bottomPos),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: isTop ? _topDecoration : _bottomDecoration,
+    final fade = CurvedAnimation(
+      parent: controller,
+      curve: Curves.easeOutCubic,
+    );
+    return FadeTransition(
+      opacity: fade,
+      child: SlideTransition(
+        position: controller.drive(isTop ? _topPos : _bottomPos),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: isTop ? _topDecoration : _bottomDecoration,
+          ),
+          child: removeSafeArea
+              ? child
+              : ViewSafeArea(
+                  left: isFullScreen,
+                  right: isFullScreen,
+                  child: child,
+                ),
         ),
-        child: removeSafeArea
-            ? child
-            : ViewSafeArea(
-                left: isFullScreen,
-                right: isFullScreen,
-                child: child,
-              ),
       ),
     );
   }

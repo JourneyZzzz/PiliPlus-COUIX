@@ -1,4 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:PiliPlus/common/widgets/liquid_glass.dart';
+import 'package:PiliPlus/utils/feed_back.dart' show enableFeedback;
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 
 class FloatingNavigationDestination {
@@ -33,12 +37,20 @@ class FloatingNavigationBar extends StatefulWidget {
 class _FloatingNavigationBarState extends State<FloatingNavigationBar> {
   double? _drag;
   int? _pressed;
+  int? _lastHapticIndex;
+
+  void _triggerSelectionHaptic() {
+    if (enableFeedback) {
+      HapticFeedback.selectionClick();
+    }
+  }
 
   void _clearTouch() {
-    if (_drag == null && _pressed == null) return;
+    if (_drag == null && _pressed == null && _lastHapticIndex == null) return;
     setState(() {
       _drag = null;
       _pressed = null;
+      _lastHapticIndex = null;
     });
   }
 
@@ -47,22 +59,37 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar> {
     final scheme = ColorScheme.of(context);
     final dark = scheme.brightness == Brightness.dark;
     final safe = MediaQuery.viewPaddingOf(context);
+    final screenWidth = MediaQuery.sizeOf(context).width;
     final reduced = MediaQuery.disableAnimationsOf(context);
     final count = widget.destinations.length;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     const radius = BorderRadius.all(Radius.circular(32));
+    final maxWidth = math.max(160.0, screenWidth - safe.left - safe.right - 24);
+    final barWidth = math.min(68.0 * count + 16, maxWidth);
     return Padding(
-      padding: EdgeInsets.fromLTRB(safe.left + 12, 0, safe.right + 12, safe.bottom + 8),
+      padding: EdgeInsets.fromLTRB(
+        safe.left + 12,
+        0,
+        safe.right + 12,
+        safe.bottom + 8,
+      ),
       child: Align(
         heightFactor: 1,
         alignment: Alignment.bottomCenter,
         child: Container(
-          width: 68.0 * count + 16,
+          width: barWidth,
           height: 60,
-          decoration: BoxDecoration(borderRadius: radius, boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: dark ? .28 : .12),
-              blurRadius: 14, spreadRadius: -3, offset: const Offset(0, 3)),
-          ]),
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: dark ? .36 : .10),
+                blurRadius: 18,
+                spreadRadius: -4,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
           child: LiquidGlass(
             capsule: true,
             child: Material(
@@ -77,17 +104,31 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar> {
                     return (local / cell - .5).clamp(0.0, count - 1.0).toDouble();
                   }
                   final index = (_drag ?? widget.selectedIndex.toDouble())
-                      .clamp(0.0, count - 1.0).toDouble();
+                      .clamp(0.0, count - 1.0)
+                      .toDouble();
                   final active = index.round();
                   return GestureDetector(
                     excludeFromSemantics: true,
-                    onHorizontalDragStart: (d) => setState(() {
-                      _drag = position(d.localPosition.dx);
-                      _pressed = null;
-                    }),
-                    onHorizontalDragUpdate: (d) => setState(() {
-                      _drag = position(d.localPosition.dx);
-                    }),
+                    onHorizontalDragStart: (d) {
+                      final pos = position(d.localPosition.dx);
+                      final rounded = pos.round();
+                      _lastHapticIndex = rounded;
+                      setState(() {
+                        _drag = pos;
+                        _pressed = null;
+                      });
+                    },
+                    onHorizontalDragUpdate: (d) {
+                      final pos = position(d.localPosition.dx);
+                      final rounded = pos.round();
+                      if (rounded != _lastHapticIndex) {
+                        _lastHapticIndex = rounded;
+                        _triggerSelectionHaptic();
+                      }
+                      setState(() {
+                        _drag = pos;
+                      });
+                    },
                     onHorizontalDragCancel: _clearTouch,
                     onHorizontalDragEnd: (_) {
                       final target = _drag?.round();
@@ -97,12 +138,19 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar> {
                       }
                     },
                     child: Stack(fit: StackFit.expand, children: [
-                      _FluidIndicator(index: index, cell: cell, count: count,
-                        dragging: _drag != null, pressed: _pressed == active,
-                        reduced: reduced),
+                      _FluidIndicator(
+                        index: index,
+                        cell: cell,
+                        count: count,
+                        dragging: _drag != null,
+                        pressed: _pressed == active,
+                        reduced: reduced,
+                      ),
                       Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         for (int i = 0; i < count; i++)
-                          Expanded(child: _destination(context, i, i == active)),
+                          Expanded(
+                            child: _destination(context, i, i == active, reduced),
+                          ),
                       ]),
                     ]),
                   );
@@ -115,36 +163,82 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar> {
     );
   }
 
-  Widget _destination(BuildContext context, int i, bool active) {
+  Widget _destination(BuildContext context, int i, bool active, bool reduced) {
     final item = widget.destinations[i];
     final theme = Theme.of(context);
-    final color = active ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant;
+    final color = active
+        ? theme.colorScheme.primary
+        : theme.colorScheme.onSurfaceVariant;
+    final isPressed = _pressed == i;
     return Semantics(
-      button: true, selected: widget.selectedIndex == i, label: item.label,
+      button: true,
+      selected: widget.selectedIndex == i,
+      label: item.label,
       child: InkWell(
         borderRadius: const BorderRadius.all(Radius.circular(28)),
+        splashColor: Colors.transparent,
+        highlightColor: Colors.transparent,
         onHighlightChanged: (pressed) {
-          if (pressed || _pressed == i) setState(() => _pressed = pressed ? i : null);
+          if (pressed || _pressed == i) {
+            setState(() => _pressed = pressed ? i : null);
+          }
         },
-        onTap: () => widget.onDestinationSelected(i),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          IconTheme(data: IconThemeData(size: 24, color: color),
-            child: active ? item.selectedIcon : item.icon),
-          const SizedBox(height: 2),
-          ExcludeSemantics(child: MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.35, child: Text(item.label, maxLines: 1,
-              overflow: TextOverflow.ellipsis, style: theme.textTheme.labelSmall?.copyWith(
-                fontSize: 11, height: 1.15, color: color,
-                fontWeight: active ? FontWeight.w600 : null)))),
-        ]),
+        onTap: () {
+          _triggerSelectionHaptic();
+          widget.onDestinationSelected(i);
+        },
+        child: AnimatedScale(
+          duration: reduced ? Duration.zero : const Duration(milliseconds: 140),
+          curve: Curves.easeOutCubic,
+          scale: isPressed && !reduced ? 0.93 : 1.0,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedScale(
+                duration: reduced
+                    ? Duration.zero
+                    : const Duration(milliseconds: 220),
+                curve: Curves.easeOutBack,
+                scale: active && !reduced ? 1.08 : 1.0,
+                child: IconTheme(
+                  data: IconThemeData(size: 24, color: color),
+                  child: active ? item.selectedIcon : item.icon,
+                ),
+              ),
+              const SizedBox(height: 2),
+              ExcludeSemantics(
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.25,
+                  child: Text(
+                    item.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontSize: 11,
+                      height: 1.15,
+                      color: color,
+                      fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
 class _FluidIndicator extends StatelessWidget {
-  const _FluidIndicator({required this.index, required this.cell, required this.count,
-    required this.dragging, required this.pressed, required this.reduced});
+  const _FluidIndicator({
+    required this.index,
+    required this.cell,
+    required this.count,
+    required this.dragging,
+    required this.pressed,
+    required this.reduced,
+  });
   final double index;
   final double cell;
   final int count;
@@ -159,7 +253,9 @@ class _FluidIndicator extends StatelessWidget {
     // The leading edge follows touch. The trailing edge catches up independently.
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(end: index),
-      duration: dragging || reduced ? Duration.zero : const Duration(milliseconds: 290),
+      duration: dragging || reduced
+          ? Duration.zero
+          : const Duration(milliseconds: 290),
       curve: Curves.easeOutBack,
       builder: (context, lead, _) => TweenAnimationBuilder<double>(
         tween: Tween<double>(end: index),
@@ -175,23 +271,47 @@ class _FluidIndicator extends StatelessWidget {
           return Stack(children: [
             Positioned.directional(
               textDirection: Directionality.of(context),
-              start: start.toDouble(), width: width, top: inset, bottom: inset,
+              start: start.toDouble(),
+              width: width,
+              top: inset,
+              bottom: inset,
               child: AnimatedScale(
-                duration: reduced ? Duration.zero : const Duration(milliseconds: 110),
-                scale: pressed && !reduced ? .96 : 1,
-                child: DecoratedBox(decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Colors.white.withValues(alpha: dark ? .32 : .72),
-                      Colors.white.withValues(alpha: dark ? .08 : .26),
-                      Colors.white.withValues(alpha: dark ? .20 : .50),
+                duration: reduced
+                    ? Duration.zero
+                    : const Duration(milliseconds: 110),
+                scale: pressed && !reduced ? .95 : 1,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: dark
+                          ? [
+                              Colors.white.withValues(alpha: .28),
+                              Colors.white.withValues(alpha: .10),
+                              Colors.white.withValues(alpha: .20),
+                            ]
+                          : [
+                              Colors.white.withValues(alpha: .92),
+                              Colors.white.withValues(alpha: .66),
+                              Colors.white.withValues(alpha: .82),
+                            ],
+                    ),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: dark ? .30 : .85),
+                      width: .8,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: dark ? .24 : .06),
+                        blurRadius: 8,
+                        spreadRadius: -2,
+                        offset: const Offset(0, 2),
+                      ),
                     ],
+                    borderRadius: const BorderRadius.all(Radius.circular(32)),
                   ),
-                  border: Border.all(color: Colors.white.withValues(alpha: dark ? .28 : .58), width: .8),
-                  borderRadius: const BorderRadius.all(Radius.circular(32)),
-                )),
+                ),
               ),
             ),
           ]);

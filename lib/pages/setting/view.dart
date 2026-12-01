@@ -170,49 +170,122 @@ class _SettingPageState extends State<SettingPage> {
     }
   }
 
+  Widget _buildCardGroup(ThemeData theme, List<Widget> children) {
+    if (children.isEmpty) return const SizedBox.shrink();
+    final dividerColor = theme.colorScheme.outlineVariant.withValues(alpha: 0.55);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      child: Material(
+        color: theme.colorScheme.surfaceContainer,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.all(Radius.circular(20)),
+          side: BorderSide(
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
+            width: 0.5,
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (int i = 0; i < children.length; i++) ...[
+              children[i],
+              if (i < children.length - 1)
+                Divider(
+                  height: 0.5,
+                  thickness: 0.5,
+                  indent: 56,
+                  endIndent: 16,
+                  color: dividerColor,
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSettingTile(
+    ThemeData theme,
+    _SettingsModel item,
+    TextStyle titleStyle,
+    TextStyle subTitleStyle,
+  ) {
+    return ListTile(
+      tileColor: _getTileColor(theme, item.type),
+      onTap: () => _toPage(item.type),
+      leading: item.icon,
+      title: Text(item.type.title, style: titleStyle),
+      subtitle: item.subtitle == null
+          ? null
+          : Text(item.subtitle!, style: subTitleStyle),
+      trailing: _isPortrait
+          ? Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: theme.colorScheme.outline,
+            )
+          : null,
+    );
+  }
+
   Widget _buildList(ThemeData theme) {
     final padding = MediaQuery.viewPaddingOf(context);
     TextStyle titleStyle = theme.textTheme.titleMedium!;
     TextStyle subTitleStyle = theme.textTheme.labelMedium!.copyWith(
       color: theme.colorScheme.outline,
     );
+    final trailing = _isPortrait
+        ? Icon(
+            Icons.chevron_right_rounded,
+            size: 20,
+            color: theme.colorScheme.outline,
+          )
+        : null;
     return ListView(
-      padding: EdgeInsets.only(bottom: padding.bottom + 100),
+      padding: EdgeInsets.only(top: 4, bottom: padding.bottom + 100),
       children: [
         _buildSearchItem(theme),
-        ..._items
-            .take(_items.length - 1)
-            .map(
-              (item) => ListTile(
-                tileColor: _getTileColor(theme, item.type),
-                onTap: () => _toPage(item.type),
-                leading: item.icon,
-                title: Text(item.type.title, style: titleStyle),
-                subtitle: item.subtitle == null
-                    ? null
-                    : Text(item.subtitle!, style: subTitleStyle),
-              ),
+        _buildCardGroup(
+          theme,
+          _items
+              .sublist(0, 2)
+              .map((item) => _buildSettingTile(theme, item, titleStyle, subTitleStyle))
+              .toList(),
+        ),
+        _buildCardGroup(
+          theme,
+          _items
+              .sublist(2, 7)
+              .map((item) => _buildSettingTile(theme, item, titleStyle, subTitleStyle))
+              .toList(),
+        ),
+        _buildCardGroup(
+          theme,
+          _items
+              .sublist(7, 10)
+              .map((item) => _buildSettingTile(theme, item, titleStyle, subTitleStyle))
+              .toList(),
+        ),
+        Obx(() {
+          final accountTiles = <Widget>[
+            ListTile(
+              onTap: () => LoginPageController.switchAccountDialog(context),
+              leading: const Icon(Icons.switch_account_outlined),
+              title: Text('切换账号', style: titleStyle),
+              trailing: trailing,
             ),
-        ListTile(
-          onTap: () => LoginPageController.switchAccountDialog(context),
-          leading: const Icon(Icons.switch_account_outlined),
-          title: Text('切换账号', style: titleStyle),
-        ),
-        Obx(
-          () => _noAccount.value
-              ? const SizedBox.shrink()
-              : ListTile(
-                  leading: const Icon(Icons.logout_outlined),
-                  onTap: () => _logoutDialog(context),
-                  title: Text('退出登录', style: titleStyle),
-                ),
-        ),
-        ListTile(
-          tileColor: _getTileColor(theme, _items.last.type),
-          onTap: () => _toPage(_items.last.type),
-          leading: _items.last.icon,
-          title: Text(_items.last.type.title, style: titleStyle),
-        ),
+            if (!_noAccount.value)
+              ListTile(
+                leading: const Icon(Icons.logout_outlined),
+                onTap: () => _logoutDialog(context),
+                title: Text('退出登录', style: titleStyle),
+                trailing: trailing,
+              ),
+            _buildSettingTile(theme, _items.last, titleStyle, subTitleStyle),
+          ];
+          return _buildCardGroup(theme, accountTiles);
+        }),
       ],
     );
   }
@@ -299,35 +372,39 @@ class _SettingPageState extends State<SettingPage> {
   }
 
   Widget _buildSearchItem(ThemeData theme) => Padding(
-    padding: const EdgeInsets.only(
-      left: 16,
-      right: 16,
-      bottom: 8,
-    ),
+    padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
     child: Material(
-      color: theme.colorScheme.onInverseSurface,
-      borderRadius: const BorderRadius.all(Radius.circular(50)),
+      color: theme.colorScheme.surfaceContainer,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.all(Radius.circular(22)),
+        side: BorderSide(
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
+          width: 0.5,
+        ),
+      ),
       child: InkWell(
         onTap: () => Get.toNamed('/settingsSearch'),
-        borderRadius: const BorderRadius.all(Radius.circular(50)),
-        child: const Padding(
-          padding: EdgeInsets.symmetric(vertical: 8),
-          child: Center(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  size: 18,
-                  applyTextScaling: true,
-                  Icons.search,
+        borderRadius: const BorderRadius.all(Radius.circular(22)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            children: [
+              Icon(
+                Icons.search_rounded,
+                size: 19,
+                applyTextScaling: true,
+                color: theme.colorScheme.outline,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '搜索设置项',
+                style: TextStyle(
+                  height: 1,
+                  color: theme.colorScheme.outline,
                 ),
-                Text(
-                  ' 搜索',
-                  style: TextStyle(height: 1),
-                  strutStyle: StrutStyle(height: 1, leading: 0),
-                ),
-              ],
-            ),
+                strutStyle: const StrutStyle(height: 1, leading: 0),
+              ),
+            ],
           ),
         ),
       ),

@@ -41,6 +41,7 @@ class _HomePageState extends CommonPageState<HomePage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final dark = _colorScheme.brightness == Brightness.dark;
     Widget tabBar;
     if (_homeController.tabs.length > 1) {
       tabBar = Padding(
@@ -54,7 +55,38 @@ class _HomePageState extends CommonPageState<HomePage>
             isScrollable: true,
             dividerColor: Colors.transparent,
             dividerHeight: 0,
-            splashBorderRadius: Style.mdRadius,
+            indicatorSize: TabBarIndicatorSize.tab,
+            indicatorPadding: const EdgeInsets.symmetric(vertical: 5),
+            labelPadding: const EdgeInsets.symmetric(horizontal: 14),
+            labelColor: _colorScheme.primary,
+            unselectedLabelColor: _colorScheme.onSurfaceVariant,
+            labelStyle: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
+            unselectedLabelStyle: const TextStyle(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w400,
+            ),
+            indicator: BoxDecoration(
+              color: dark
+                  ? Colors.white.withValues(alpha: .14)
+                  : Colors.white.withValues(alpha: .86),
+              borderRadius: const BorderRadius.all(Radius.circular(18)),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: dark ? .18 : .90),
+                width: .7,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: dark ? .20 : .05),
+                  blurRadius: 8,
+                  spreadRadius: -2,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            splashBorderRadius: const BorderRadius.all(Radius.circular(18)),
             tabAlignment: TabAlignment.center,
             onTap: (_) {
               feedBack();
@@ -76,6 +108,7 @@ class _HomePageState extends CommonPageState<HomePage>
     final toolbar = hasToolbar ? customAppBar() : null;
 
     Widget layout(double toolbarHeight) {
+      final factor = (toolbarHeight / Style.topBarHeight).clamp(0.0, 1.0);
       final height = toolbarHeight + (_homeController.tabs.length > 1 ? 46 : 6);
       return Stack(
         fit: StackFit.expand,
@@ -93,8 +126,15 @@ class _HomePageState extends CommonPageState<HomePage>
                     ClipRect(
                       child: Align(
                         alignment: Alignment.bottomCenter,
-                        heightFactor: toolbarHeight / Style.topBarHeight,
-                        child: toolbar,
+                        heightFactor: factor,
+                        child: Opacity(
+                          opacity: factor,
+                          child: Transform.scale(
+                            scale: 0.96 + 0.04 * factor,
+                            alignment: Alignment.bottomCenter,
+                            child: toolbar,
+                          ),
+                        ),
                       ),
                     ),
                   tabBar,
@@ -125,15 +165,24 @@ class _HomePageState extends CommonPageState<HomePage>
 
   Widget customAppBar() {
     const padding = EdgeInsets.fromLTRB(14, 6, 14, 0);
+    final dark = _colorScheme.brightness == Brightness.dark;
+    final glassFill = dark
+        ? const Color(0xFF1F2026).withValues(alpha: .68)
+        : Colors.white.withValues(alpha: .74);
+    final glassBorder = Colors.white.withValues(alpha: dark ? .14 : .86);
     final child = Row(
       children: [
-        searchBar(),
+        searchBar(glassFill, glassBorder),
         const SizedBox(width: 6),
-        msgBadge(_mainController, toolbarColor: _colorScheme.surfaceContainerHigh.withValues(alpha: .54)),
+        msgBadge(
+          _mainController,
+          toolbarColor: glassFill,
+          borderColor: glassBorder,
+        ),
         Obx(() => IconButton(
           tooltip: '我的',
           onPressed: _mainController.toMinePage,
-          style: _toolbarStyle(_colorScheme.surfaceContainerHigh.withValues(alpha: .54)),
+          style: _toolbarStyle(glassFill, glassBorder),
           icon: Icon(_mainController.accountService.isLogin.value && MineController.anonymity.value
               ? MdiIcons.incognito
               : Icons.person_outline_rounded),
@@ -147,14 +196,17 @@ class _HomePageState extends CommonPageState<HomePage>
     );
   }
 
-  Widget searchBar() {
+  Widget searchBar(Color glassFill, Color glassBorder) {
     const borderRadius = BorderRadius.all(Radius.circular(25));
     return Expanded(
       child: SizedBox(
         height: 44,
         child: Material(
-          borderRadius: borderRadius,
-          color: _colorScheme.surfaceContainerHigh.withValues(alpha: .54),
+          shape: RoundedRectangleBorder(
+            borderRadius: borderRadius,
+            side: BorderSide(color: glassBorder, width: .8),
+          ),
+          color: glassFill,
           child: InkWell(
             borderRadius: borderRadius,
             splashColor: _colorScheme.primaryContainer.withValues(
@@ -272,22 +324,33 @@ Widget userAvatar({
   );
 }
 
-ButtonStyle _toolbarStyle(Color surface) => IconButton.styleFrom(
-  backgroundColor: surface,
-  fixedSize: const Size.square(40),
-  iconSize: 22,
-  padding: EdgeInsets.zero,
-  shape: const CircleBorder(),
-);
+ButtonStyle _toolbarStyle(Color surface, [Color? borderColor]) =>
+    IconButton.styleFrom(
+      backgroundColor: surface,
+      fixedSize: const Size.square(40),
+      iconSize: 22,
+      padding: EdgeInsets.zero,
+      shape: CircleBorder(
+        side: borderColor == null
+            ? BorderSide.none
+            : BorderSide(color: borderColor, width: .8),
+      ),
+    );
 
-Widget msgBadge(MainController mainController, {Color? toolbarColor}) {
+Widget msgBadge(
+  MainController mainController, {
+  Color? toolbarColor,
+  Color? borderColor,
+}) {
   return Obx(() {
     final loggedIn = mainController.accountService.isLogin.value;
     final count = mainController.msgUnReadCount.value;
     final isNumBadge = mainController.msgBadgeMode == .number;
     return IconButton(
       tooltip: '消息',
-      style: toolbarColor == null ? null : _toolbarStyle(toolbarColor),
+      style: toolbarColor == null
+          ? null
+          : _toolbarStyle(toolbarColor, borderColor),
       onPressed: () {
         if (!loggedIn) {
           Get.toNamed('/loginPage');

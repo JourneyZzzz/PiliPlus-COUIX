@@ -48,17 +48,47 @@ class _CommonSettingState extends State<CommonSetting> {
   @override
   Widget build(BuildContext context) {
     final showAppBar = widget.showAppBar;
+    final theme = Theme.of(context);
+    final dividerColor = theme.colorScheme.outlineVariant.withValues(alpha: 0.5);
     return SimpleScaffold(
       appBar: showAppBar ? AppBar(title: Text(widget.settingType.title)) : null,
-      body: ListView.builder(
+      body: ListView(
         key: ValueKey(widget.settingType),
         padding: EdgeInsets.only(
-          left: showAppBar ? padding.left : 0,
-          right: showAppBar ? padding.right : 0,
+          left: (showAppBar ? padding.left : 0) + 12,
+          right: (showAppBar ? padding.right : 0) + 12,
+          top: 8,
           bottom: padding.bottom + 100,
         ),
-        itemCount: settings.length,
-        itemBuilder: (context, index) => settings[index].widget,
+        children: [
+          Material(
+            color: theme.colorScheme.surfaceContainer,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: const BorderRadius.all(Radius.circular(20)),
+              side: BorderSide(
+                color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
+                width: 0.5,
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (int i = 0; i < settings.length; i++) ...[
+                  settings[i].widget,
+                  if (i < settings.length - 1)
+                    Divider(
+                      height: 0.5,
+                      thickness: 0.5,
+                      indent: 16,
+                      endIndent: 16,
+                      color: dividerColor,
+                    ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

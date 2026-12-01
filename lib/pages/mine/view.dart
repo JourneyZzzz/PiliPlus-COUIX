@@ -73,10 +73,32 @@ class _MediaPageState extends CommonPageState<MinePage>
     theme = Theme.of(context);
   }
 
+  Widget _couiCard({
+    required Widget child,
+    EdgeInsetsGeometry margin = const EdgeInsets.fromLTRB(12, 0, 12, 12),
+    double radius = 20,
+  }) {
+    return Padding(
+      padding: margin,
+      child: Material(
+        color: theme.colorScheme.surfaceContainer,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(radius)),
+          side: BorderSide(
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
+            width: 0.5,
+          ),
+        ),
+        child: child,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final secondary = theme.colorScheme.secondary;
+    final accent = theme.colorScheme.primary;
     return Column(
       children: [
         Padding(
@@ -90,11 +112,11 @@ class _MediaPageState extends CommonPageState<MinePage>
               onRefresh: controller.onRefresh,
               child: onBuild(
                 ListView(
-                  padding: const .only(bottom: 150),
+                  padding: const .only(top: 4, bottom: 150),
                   physics: const AlwaysScrollableScrollPhysics(),
                   children: [
-                    _buildUserInfo(theme, secondary),
-                    _buildActions(secondary),
+                    _buildUserInfo(theme, accent),
+                    _buildActions(accent),
                     for (final tab in controller.mineTabs)
                       switch (tab) {
                         .favorite => Obx(_buildFav),
@@ -113,36 +135,53 @@ class _MediaPageState extends CommonPageState<MinePage>
   }
 
   Widget _buildActions(Color primary) {
-    return Row(
-      mainAxisAlignment: .spaceEvenly,
-      children: controller.list
-          .map(
-            (e) => Flexible(
-              child: InkWell(
-                onTap: e.onTap,
-                borderRadius: Style.mdRadius,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 80),
-                  child: AspectRatio(
-                    aspectRatio: 1,
-                    child: Column(
-                      spacing: 6,
-                      mainAxisSize: .min,
-                      mainAxisAlignment: .center,
-                      children: [
-                        Icon(e.icon, color: primary),
-                        Text(
-                          e.title,
-                          style: const TextStyle(fontSize: 13),
-                        ),
-                      ],
+    return _couiCard(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+        child: Row(
+          mainAxisAlignment: .spaceEvenly,
+          children: controller.list
+              .map(
+                (e) => Flexible(
+                  child: InkWell(
+                    onTap: e.onTap,
+                    borderRadius: Style.mdRadius,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 6,
+                      ),
+                      child: Column(
+                        spacing: 7,
+                        mainAxisSize: .min,
+                        mainAxisAlignment: .center,
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.surfaceContainerHigh,
+                              borderRadius: const BorderRadius.all(
+                                Radius.circular(14),
+                              ),
+                            ),
+                            child: Icon(e.icon, color: primary, size: 22),
+                          ),
+                          Text(
+                            e.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12.5),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ),
-          )
-          .toList(),
+              )
+              .toList(),
+        ),
+      ),
     );
   }
 
@@ -249,161 +288,178 @@ class _MediaPageState extends CommonPageState<MinePage>
       final hasLevel = levelInfo != null;
       final isVip = userInfo.vipStatus != null && userInfo.vipStatus! > 0;
       final userStat = controller.userStat.value;
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          GestureDetector(
-            behavior: .opaque,
-            onTap: controller.onLogin,
-            onLongPress: () {
-              Feedback.forLongPress(context);
-              controller.onLogin(true);
-            },
-            onSecondaryTap: PlatformUtils.isMobile
-                ? null
-                : () => controller.onLogin(true),
-            child: Row(
-              mainAxisSize: .min,
-              children: [
-                const SizedBox(width: 20),
-                userInfo.face != null
-                    ? Stack(
-                        clipBehavior: .none,
-                        children: [
-                          NetworkImgLayer(
-                            src: userInfo.face,
-                            type: .avatar,
-                            width: 55,
-                            height: 55,
-                          ),
-                          if (isVip)
-                            Positioned(
-                              right: -1,
-                              bottom: -2,
-                              child: SvgPicture.asset(
-                                Assets.vipIcon,
-                                height: 19,
-                                semanticsLabel: "大会员",
-                              ),
-                            ),
-                        ],
-                      )
-                    : ClipOval(
-                        child: Image.asset(
-                          width: 55,
-                          height: 55,
-                          cacheHeight: 55.cacheSize(context),
-                          Assets.avatarPlaceHolder,
-                          semanticLabel: "默认头像",
-                        ),
-                      ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: .min,
-                    mainAxisAlignment: .center,
-                    crossAxisAlignment: .start,
-                    children: [
-                      Row(
-                        spacing: 6,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              userInfo.uname ?? '点击登录',
-                              style: theme.textTheme.titleMedium!.copyWith(
-                                height: 1,
-                                color: isVip && userInfo.vipType == 2
-                                    ? theme.colorScheme.vipColor
-                                    : null,
-                              ),
-                              maxLines: 1,
-                              overflow: .ellipsis,
-                            ),
-                          ),
-                          BiliUtils.levelPicture(
-                            levelInfo?.currentLevel ?? 0,
-                            isSeniorMember: userInfo.isSeniorMember == 1,
-                            height: 10,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: '硬币 ',
-                              style: coinLabelStyle,
-                            ),
-                            TextSpan(
-                              text: userInfo.money?.toString() ?? '-',
-                              style: coinValStyle,
-                            ),
-                            TextSpan(
-                              text: "      经验 ",
-                              style: coinLabelStyle,
-                            ),
-                            TextSpan(
-                              text: levelInfo?.currentExp?.toString() ?? '-',
-                              style: coinValStyle,
-                            ),
-                            TextSpan(
-                              text: "/${levelInfo?.nextExp ?? '-'}",
-                              style: coinLabelStyle,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 225),
-                        child: LinearProgressIndicator(
-                          minHeight: 2.25,
-                          value: hasLevel
-                              ? levelInfo.currentExp! / levelInfo.nextExp!
-                              : 0,
-                          backgroundColor: theme.colorScheme.outline.withValues(
-                            alpha: 0.4,
-                          ),
-                          valueColor: AlwaysStoppedAnimation<Color>(secondary),
-                          stopIndicatorColor: Colors.transparent,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 20),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: .spaceEvenly,
+      return _couiCard(
+        radius: 22,
+        child: Padding(
+          padding: const EdgeInsets.only(top: 16, bottom: 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              _btn(
-                count: userStat.dynamicCount,
-                countStyle: style,
-                name: '动态',
-                labelStyle: labelStyle,
-                onTap: () => controller.push('memberDynamics'),
+              GestureDetector(
+                behavior: .opaque,
+                onTap: controller.onLogin,
+                onLongPress: () {
+                  Feedback.forLongPress(context);
+                  controller.onLogin(true);
+                },
+                onSecondaryTap: PlatformUtils.isMobile
+                    ? null
+                    : () => controller.onLogin(true),
+                child: Row(
+                  mainAxisSize: .min,
+                  children: [
+                    const SizedBox(width: 16),
+                    userInfo.face != null
+                        ? Stack(
+                            clipBehavior: .none,
+                            children: [
+                              NetworkImgLayer(
+                                src: userInfo.face,
+                                type: .avatar,
+                                width: 55,
+                                height: 55,
+                              ),
+                              if (isVip)
+                                Positioned(
+                                  right: -1,
+                                  bottom: -2,
+                                  child: SvgPicture.asset(
+                                    Assets.vipIcon,
+                                    height: 19,
+                                    semanticsLabel: "大会员",
+                                  ),
+                                ),
+                            ],
+                          )
+                        : ClipOval(
+                            child: Image.asset(
+                              width: 55,
+                              height: 55,
+                              cacheHeight: 55.cacheSize(context),
+                              Assets.avatarPlaceHolder,
+                              semanticLabel: "默认头像",
+                            ),
+                          ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: .min,
+                        mainAxisAlignment: .center,
+                        crossAxisAlignment: .start,
+                        children: [
+                          Row(
+                            spacing: 6,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  userInfo.uname ?? '点击登录',
+                                  style: theme.textTheme.titleMedium!.copyWith(
+                                    height: 1,
+                                    fontWeight: FontWeight.w600,
+                                    color: isVip && userInfo.vipType == 2
+                                        ? theme.colorScheme.vipColor
+                                        : null,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: .ellipsis,
+                                ),
+                              ),
+                              BiliUtils.levelPicture(
+                                levelInfo?.currentLevel ?? 0,
+                                isSeniorMember: userInfo.isSeniorMember == 1,
+                                height: 10,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: '硬币 ',
+                                  style: coinLabelStyle,
+                                ),
+                                TextSpan(
+                                  text: userInfo.money?.toString() ?? '-',
+                                  style: coinValStyle,
+                                ),
+                                TextSpan(
+                                  text: "      经验 ",
+                                  style: coinLabelStyle,
+                                ),
+                                TextSpan(
+                                  text: levelInfo?.currentExp?.toString() ?? '-',
+                                  style: coinValStyle,
+                                ),
+                                TextSpan(
+                                  text: "/${levelInfo?.nextExp ?? '-'}",
+                                  style: coinLabelStyle,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 225),
+                            child: ClipRRect(
+                              borderRadius: const BorderRadius.all(
+                                Radius.circular(4),
+                              ),
+                              child: LinearProgressIndicator(
+                                minHeight: 3,
+                                value: hasLevel
+                                    ? levelInfo.currentExp! / levelInfo.nextExp!
+                                    : 0,
+                                backgroundColor: theme.colorScheme.outlineVariant,
+                                valueColor: AlwaysStoppedAnimation<Color>(secondary),
+                                stopIndicatorColor: Colors.transparent,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                  ],
+                ),
               ),
-              _btn(
-                count: userStat.following,
-                countStyle: style,
-                name: '关注',
-                labelStyle: labelStyle,
-                onTap: () => controller.push('follow'),
+              const SizedBox(height: 14),
+              Divider(
+                height: 0.5,
+                thickness: 0.5,
+                indent: 16,
+                endIndent: 16,
+                color: theme.colorScheme.outlineVariant.withValues(alpha: 0.55),
               ),
-              _btn(
-                count: userStat.follower,
-                countStyle: style,
-                name: '粉丝',
-                labelStyle: labelStyle,
-                onTap: () => controller.push('fan'),
+              Row(
+                mainAxisAlignment: .spaceEvenly,
+                children: [
+                  _btn(
+                    count: userStat.dynamicCount,
+                    countStyle: style,
+                    name: '动态',
+                    labelStyle: labelStyle,
+                    onTap: () => controller.push('memberDynamics'),
+                  ),
+                  _btn(
+                    count: userStat.following,
+                    countStyle: style,
+                    name: '关注',
+                    labelStyle: labelStyle,
+                    onTap: () => controller.push('follow'),
+                  ),
+                  _btn(
+                    count: userStat.follower,
+                    countStyle: style,
+                    name: '粉丝',
+                    labelStyle: labelStyle,
+                    onTap: () => controller.push('fan'),
+                  ),
+                ],
               ),
             ],
           ),
-        ],
+        ),
       );
     });
   }
@@ -543,49 +599,73 @@ class _MediaPageState extends CommonPageState<MinePage>
           child: Center(child: Text(errMsg, textAlign: .center)),
         );
     }
-    final secondary = theme.colorScheme.secondary;
-    return Column(
-      children: [
-        Divider(
-          height: 20,
-          color: theme.colorScheme.outline.withValues(alpha: 0.1),
-        ),
-        ListTile(
-          dense: true,
-          onTap: onPushDetail,
-          title: Padding(
-            padding: const EdgeInsets.only(left: 10),
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: '${tab.label}  ',
-                    style: const TextStyle(fontSize: 16, fontWeight: .bold),
-                  ),
-                  if (tabCtr.count != null)
-                    TextSpan(
-                      text: '${tabCtr.count}  ',
-                      style: TextStyle(color: secondary),
+    final accent = theme.colorScheme.primary;
+    return _couiCard(
+      child: Padding(
+        padding: const EdgeInsets.only(top: 4, bottom: 12),
+        child: Column(
+          children: [
+            ListTile(
+              dense: true,
+              onTap: onPushDetail,
+              title: Padding(
+                padding: const EdgeInsets.only(left: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      tab.label,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  WidgetSpan(
-                    child: Icon(
-                      Icons.arrow_forward_ios,
-                      size: 18,
-                      color: secondary,
+                    if (tabCtr.count != null) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainerHigh,
+                          borderRadius: const BorderRadius.all(
+                            Radius.circular(10),
+                          ),
+                        ),
+                        child: Text(
+                          '${tabCtr.count}',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: accent,
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: theme.colorScheme.outline,
                     ),
-                  ),
-                ],
+                  ],
+                ),
+              ),
+              trailing: IconButton(
+                tooltip: '刷新',
+                onPressed: tabCtr.onRefresh,
+                icon: Icon(
+                  Icons.refresh_rounded,
+                  size: 20,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
-          ),
-          trailing: IconButton(
-            tooltip: '刷新',
-            onPressed: tabCtr.onRefresh,
-            icon: const Icon(Icons.refresh, size: 20),
-          ),
+            child,
+          ],
         ),
-        child,
-      ],
+      ),
     );
   }
 }
