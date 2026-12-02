@@ -110,7 +110,7 @@ abstract final class ThemeUtils {
         color: colorScheme.surfaceContainer,
         shadowColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
-        clipBehavior: Clip.antiAlias,
+        clipBehavior: Clip.hardEdge,
         shape: RoundedRectangleBorder(
           borderRadius: const BorderRadius.all(Radius.circular(16)),
           side: BorderSide(

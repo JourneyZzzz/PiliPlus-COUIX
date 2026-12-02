@@ -106,61 +106,71 @@ class _HomePageState extends CommonPageState<HomePage>
     ));
     final hasToolbar = !_mainController.useSideBar && MediaQuery.isPortraitOf(context);
     final toolbar = hasToolbar ? customAppBar() : null;
+    final staticInsetHeight =
+        (hasToolbar ? Style.topBarHeight : 0.0) +
+        (_homeController.tabs.length > 1 ? 46.0 : 6.0);
 
-    Widget layout(double toolbarHeight) {
+    Widget buildHeader(double toolbarHeight) {
       final factor = (toolbarHeight / Style.topBarHeight).clamp(0.0, 1.0);
-      final height = toolbarHeight + (_homeController.tabs.length > 1 ? 46 : 6);
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          ScrollHeaderInset(height: height, child: body),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: LiquidGlass(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (toolbar != null)
-                    ClipRect(
-                      child: Align(
+      return RepaintBoundary(
+        child: LiquidGlass(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (toolbar != null)
+                ClipRect(
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    heightFactor: factor,
+                    child: Opacity(
+                      opacity: factor,
+                      child: Transform.scale(
+                        scale: 0.96 + 0.04 * factor,
                         alignment: Alignment.bottomCenter,
-                        heightFactor: factor,
-                        child: Opacity(
-                          opacity: factor,
-                          child: Transform.scale(
-                            scale: 0.96 + 0.04 * factor,
-                            alignment: Alignment.bottomCenter,
-                            child: toolbar,
-                          ),
-                        ),
+                        child: toolbar,
                       ),
                     ),
-                  tabBar,
-                ],
-              ),
-            ),
+                  ),
+                ),
+              tabBar,
+            ],
           ),
-        ],
+        ),
       );
     }
 
-    if (!hasToolbar) return layout(0);
-    if (_homeController.hideTopBar) {
+    Widget header;
+    if (!hasToolbar) {
+      header = buildHeader(0);
+    } else if (_homeController.hideTopBar) {
       if (_mainController.barOffset case final offset?) {
-        return Obx(() => layout(Style.topBarHeight - offset.value));
-      }
-      if (_homeController.showTopBar case final visible?) {
-        return Obx(() => TweenAnimationBuilder<double>(
+        header = Obx(() => buildHeader(Style.topBarHeight - offset.value));
+      } else if (_homeController.showTopBar case final visible?) {
+        header = Obx(() => TweenAnimationBuilder<double>(
           tween: Tween(end: visible.value ? Style.topBarHeight : 0.0),
           duration: const Duration(milliseconds: 500),
           curve: Curves.easeInOutCubicEmphasized,
-          builder: (context, height, _) => layout(height),
+          builder: (context, height, _) => buildHeader(height),
         ));
+      } else {
+        header = buildHeader(Style.topBarHeight);
       }
+    } else {
+      header = buildHeader(Style.topBarHeight);
     }
-    return layout(Style.topBarHeight);
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ScrollHeaderInset(height: staticInsetHeight, child: body),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: header,
+        ),
+      ],
+    );
   }
 
   Widget customAppBar() {

@@ -1,7 +1,5 @@
-import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
-import 'package:flutter/widgets.dart' show RawMagnifier;
 import 'package:material_ui/material_ui.dart';
 
 class LiquidGlass extends StatelessWidget {
@@ -10,7 +8,7 @@ class LiquidGlass extends StatelessWidget {
     required this.child,
     this.capsule = false,
     this.borderRadius = 32,
-    this.refract = true,
+    this.refract = false,
   });
 
   final Widget child;
@@ -46,55 +44,32 @@ class LiquidGlass extends StatelessWidget {
         ],
       );
     }
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(borderRadius),
-      child: Stack(
-        fit: StackFit.passthrough,
-        children: [
-          Positioned.fill(
-            child: IgnorePointer(
-              child: LayoutBuilder(builder: (context, bounds) {
-                final useLens = refract && !reduced && bounds.maxWidth > 0 && bounds.maxHeight > 0;
-                final width = math.min(bounds.maxHeight / 2, bounds.maxWidth / 2);
-                final size = Size(width, bounds.maxHeight);
-                // Subtle edge lens refraction at the rounded caps while keeping
-                // the central reading area distortion-free.
-                const zoom = 1.10;
-                final anchor = width / 2 * (1 - 1 / zoom);
-                return Stack(children: [
-                  if (useLens)
-                    for (final left in [true, false])
-                      Positioned(
-                        top: 0,
-                        left: left ? 0 : null,
-                        right: left ? null : 0,
-                        child: RawMagnifier(
-                          size: size,
-                          magnificationScale: zoom,
-                          focalPointOffset: Offset(left ? anchor : -anchor, 0),
-                        ),
+    return RepaintBoundary(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(borderRadius),
+        child: Stack(
+          fit: StackFit.passthrough,
+          children: [
+            Positioned.fill(
+              child: IgnorePointer(
+                child: reduced
+                    ? _capsuleSurface(capsuleTint, dark, reduced: true)
+                    : BackdropFilter(
+                        filter: _capsuleBlur,
+                        child: _capsuleSurface(capsuleTint, dark, reduced: false),
                       ),
-                  Positioned.fill(
-                    child: reduced
-                        ? _capsuleSurface(capsuleTint, dark, reduced: true)
-                        : BackdropFilter(
-                            filter: _capsuleBlur,
-                            child: _capsuleSurface(capsuleTint, dark, reduced: false),
-                          ),
-                  ),
-                ]);
-              }),
-            ),
-          ),
-          child,
-          Positioned.fill(
-            child: IgnorePointer(
-              child: CustomPaint(
-                painter: _CapsuleHighlight(dark, borderRadius),
               ),
             ),
-          ),
-        ],
+            child,
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: _CapsuleHighlight(dark, borderRadius),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -107,16 +82,16 @@ class LiquidGlass extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
+            tint.withValues(alpha: ((dark ? .68 : .74) + boost).clamp(0.0, 1.0)),
+            tint.withValues(alpha: ((dark ? .50 : .56) + boost).clamp(0.0, 1.0)),
             tint.withValues(alpha: ((dark ? .62 : .68) + boost).clamp(0.0, 1.0)),
-            tint.withValues(alpha: ((dark ? .44 : .48) + boost).clamp(0.0, 1.0)),
-            tint.withValues(alpha: ((dark ? .56 : .60) + boost).clamp(0.0, 1.0)),
           ],
         ),
       ),
     );
   }
 
-  static final _capsuleBlur = ImageFilter.blur(sigmaX: 10, sigmaY: 10);
+  static final _capsuleBlur = ImageFilter.blur(sigmaX: 8, sigmaY: 8);
 }
 
 class _HeaderFrost extends StatelessWidget {
@@ -130,52 +105,42 @@ class _HeaderFrost extends StatelessWidget {
   final bool reduced;
 
   static const bleed = 12.0;
-  // 4 stepped blur bands replace 13 stacked BackdropFilters to cut GPU backdrop
-  // passes by ~70% while preserving a smooth progressive frost transition.
-  static const _stops = [0.0, 0.34, 0.66, 0.88, 1.0];
-  static final _filters = [
-    12.0, 7.2, 3.6, 1.2,
-  ].map((s) => ImageFilter.blur(sigmaX: s, sigmaY: s)).toList(growable: false);
+  static final _headerBlur = ImageFilter.blur(sigmaX: 8, sigmaY: 8);
 
   @override
   Widget build(BuildContext context) {
-    final density = MediaQuery.devicePixelRatioOf(context);
     return LayoutBuilder(builder: (context, bounds) {
       final height = bounds.maxHeight;
       if (height <= bleed) return const SizedBox.shrink();
       final body = height - bleed;
       final edge = body / height;
-      double boundary(int i) {
-        if (i == _stops.length - 1) return height;
-        final y = height * _stops[i];
-        return (y * density).round() / density;
-      }
       return Stack(children: [
+        // Single-pass backdrop blur confined to the header body (cuts 4x GPU
+        // backdrop passes down to 1x for smooth 120/144Hz tablet & phone scroll).
         if (!reduced)
-          for (var i = 0; i < _filters.length; i++)
-            Positioned(
-              left: 0,
-              right: 0,
-              top: boundary(i),
-              height: boundary(i + 1) - boundary(i),
-              child: ClipRect(
-                child: BackdropFilter(
-                  filter: _filters[i],
-                  child: const SizedBox.expand(),
-                ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: body,
+            child: ClipRect(
+              child: BackdropFilter(
+                filter: _headerBlur,
+                child: const SizedBox.expand(),
               ),
             ),
+          ),
         Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                stops: [0, edge * .55, edge, 1],
+                stops: [0, edge * .6, edge, 1],
                 colors: [
-                  tint.withValues(alpha: reduced ? .96 : (dark ? .84 : .86)),
-                  tint.withValues(alpha: reduced ? .88 : (dark ? .68 : .70)),
-                  tint.withValues(alpha: reduced ? .52 : (dark ? .36 : .36)),
+                  tint.withValues(alpha: reduced ? .96 : (dark ? .86 : .88)),
+                  tint.withValues(alpha: reduced ? .88 : (dark ? .72 : .74)),
+                  tint.withValues(alpha: reduced ? .52 : (dark ? .40 : .40)),
                   tint.withValues(alpha: 0),
                 ],
               ),
@@ -212,8 +177,6 @@ class _CapsuleHighlight extends CustomPainter {
       ).createShader(rect);
     canvas.drawRRect(rrect, rimPaint);
 
-    // Subtle dark outer hairline in light mode keeps the glass capsule crisp
-    // over bright white surfaces.
     if (!dark) {
       final outerPaint = Paint()
         ..style = PaintingStyle.stroke
