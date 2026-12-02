@@ -20,6 +20,8 @@ class LiquidGlass extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = ColorScheme.of(context).brightness == Brightness.dark;
     final reduced = MediaQuery.disableAnimationsOf(context);
+    final isTablet = MediaQuery.sizeOf(context).shortestSide >= 600;
+    final disableBlur = reduced || isTablet;
     final headerTint = dark ? const Color(0xff0C0C0E) : const Color(0xffF6F7F9);
     final capsuleTint = dark ? const Color(0xff1A1A20) : Colors.white;
     if (!capsule) {
@@ -36,7 +38,7 @@ class LiquidGlass extends StatelessWidget {
               child: _HeaderFrost(
                 tint: headerTint,
                 dark: dark,
-                reduced: reduced,
+                disableBlur: disableBlur,
               ),
             ),
           ),
@@ -52,11 +54,11 @@ class LiquidGlass extends StatelessWidget {
           children: [
             Positioned.fill(
               child: IgnorePointer(
-                child: reduced
-                    ? _capsuleSurface(capsuleTint, dark, reduced: true)
+                child: disableBlur
+                    ? _capsuleSurface(capsuleTint, dark, solid: true)
                     : BackdropFilter(
                         filter: _capsuleBlur,
-                        child: _capsuleSurface(capsuleTint, dark, reduced: false),
+                        child: _capsuleSurface(capsuleTint, dark, solid: false),
                       ),
               ),
             ),
@@ -74,8 +76,8 @@ class LiquidGlass extends StatelessWidget {
     );
   }
 
-  static Widget _capsuleSurface(Color tint, bool dark, {required bool reduced}) {
-    final boost = reduced ? .22 : 0.0;
+  static Widget _capsuleSurface(Color tint, bool dark, {required bool solid}) {
+    final boost = solid ? .24 : 0.0;
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -98,11 +100,11 @@ class _HeaderFrost extends StatelessWidget {
   const _HeaderFrost({
     required this.tint,
     required this.dark,
-    required this.reduced,
+    required this.disableBlur,
   });
   final Color tint;
   final bool dark;
-  final bool reduced;
+  final bool disableBlur;
 
   static const bleed = 12.0;
   static final _headerBlur = ImageFilter.blur(sigmaX: 8, sigmaY: 8);
@@ -115,9 +117,9 @@ class _HeaderFrost extends StatelessWidget {
       final body = height - bleed;
       final edge = body / height;
       return Stack(children: [
-        // Single-pass backdrop blur confined to the header body (cuts 4x GPU
-        // backdrop passes down to 1x for smooth 120/144Hz tablet & phone scroll).
-        if (!reduced)
+        // Single-pass backdrop blur on phones; disabled on tablets/Pads
+        // (shortestSide >= 600dp) to avoid 3K framebuffer readback jank.
+        if (!disableBlur)
           Positioned(
             left: 0,
             right: 0,
@@ -138,9 +140,9 @@ class _HeaderFrost extends StatelessWidget {
                 end: Alignment.bottomCenter,
                 stops: [0, edge * .6, edge, 1],
                 colors: [
-                  tint.withValues(alpha: reduced ? .96 : (dark ? .86 : .88)),
-                  tint.withValues(alpha: reduced ? .88 : (dark ? .72 : .74)),
-                  tint.withValues(alpha: reduced ? .52 : (dark ? .40 : .40)),
+                  tint.withValues(alpha: disableBlur ? .98 : (dark ? .86 : .88)),
+                  tint.withValues(alpha: disableBlur ? .94 : (dark ? .72 : .74)),
+                  tint.withValues(alpha: disableBlur ? .70 : (dark ? .40 : .40)),
                   tint.withValues(alpha: 0),
                 ],
               ),
