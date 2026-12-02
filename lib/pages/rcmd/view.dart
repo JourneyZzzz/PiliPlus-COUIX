@@ -42,6 +42,7 @@ class _RcmdPageState extends State<RcmdPage>
         child: CustomScrollView(
           controller: controller.scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
+          cacheExtent: isWideScreen ? 200 : null,
           slivers: [
             SliverToBoxAdapter(child: SizedBox(height: ScrollHeaderInset.of(context))),
             SliverPadding(

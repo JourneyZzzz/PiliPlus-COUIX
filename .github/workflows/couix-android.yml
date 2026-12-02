@@ -36,7 +36,6 @@ jobs:
         shell: pwsh
         run: lib/scripts/build.ps1 android
       - name: Configure fixed release signing
-        if: ${{ secrets.COUIX_KEYSTORE_B64 != '' }}
         shell: bash
         env:
           COUIX_KEYSTORE_B64: ${{ secrets.COUIX_KEYSTORE_B64 }}
@@ -45,13 +44,11 @@ jobs:
           COUIX_KEY_PASS: ${{ secrets.COUIX_KEY_PASS }}
         run: |
           set -euo pipefail
-          printf '%s' "$COUIX_KEYSTORE_B64" | base64 -d > android/app/couix-release.jks
-          cat << EOF > android/key.properties
-          storeFile=couix-release.jks
-          storePassword=${COUIX_KEYSTORE_PASS}
-          keyAlias=${COUIX_KEY_ALIAS}
-          keyPassword=${COUIX_KEY_PASS}
-          EOF
+          if [ -n "${COUIX_KEYSTORE_B64:-}" ]; then
+            printf '%s' "$COUIX_KEYSTORE_B64" | base64 -d > android/app/couix-release.jks
+            printf 'storeFile=couix-release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+              "$COUIX_KEYSTORE_PASS" "$COUIX_KEY_ALIAS" "$COUIX_KEY_PASS" > android/key.properties
+          fi
       - name: Build ARM64 release APK
         run: flutter build apk --release --split-per-abi --target-platform android-arm64 --no-pub --dart-define-from-file=pili_release.json
       - name: Verify signature and package identity
